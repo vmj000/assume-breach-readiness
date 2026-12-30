@@ -132,8 +132,20 @@ def cmd_report(args: argparse.Namespace) -> int:
     findings = run_all(snapshot)
     ctx = Context(snapshot)
     meta = snapshot.get("meta", {})
+    if args.font_dir:
+        if meta.get("sampleNote"):
+            print("error: refusing to embed licensed font files into a public sample report", file=sys.stderr)
+            return 2
+        if not os.path.isdir(args.font_dir):
+            print(f"error: --font-dir {args.font_dir} is not a directory", file=sys.stderr)
+            return 2
+        from .report.fonts import embed_font_dir
+        _, used = embed_font_dir(args.font_dir)
+        print("embedded fonts: " + (", ".join(used) if used else "none recognised (expected Euclid Circular A, "
+                                    "MongoDB Value Serif or Source Code Pro files)"))
     html = render(findings, meta, title=args.title, org_name=ctx.org_name,
-                  projects=[p.name for p in ctx.projects], sample_note=meta.get("sampleNote", ""))
+                  projects=[p.name for p in ctx.projects], sample_note=meta.get("sampleNote", ""),
+                  brand=args.brand, web_fonts=not args.no_web_fonts, font_dir=args.font_dir)
     out_path = args.html or _sibling(path, "report", ".html")
     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
     mode = 0o644 if meta.get("sampleNote") else 0o600  # real reports stay owner-only
@@ -168,6 +180,12 @@ def main(argv=None) -> int:
     r.add_argument("--out", default="out", help="directory holding snapshots (default ./out)")
     r.add_argument("--html", help="output file (default: report-<time>.html next to the snapshot)")
     r.add_argument("--title", default="Assume-Breach Readiness Report")
+    r.add_argument("--brand", choices=["default", "mongodb"], default="default",
+                   help="typography: mongodb = Euclid Circular A / MongoDB Value Serif / Source Code Pro when "
+                        "installed, free look-alikes otherwise")
+    r.add_argument("--no-web-fonts", action="store_true",
+                   help="do not load fallback fonts from Google Fonts (fully offline report)")
+    r.add_argument("--font-dir", help="embed licensed brand font files from this directory (private reports only)")
     r.set_defaults(func=cmd_report)
 
     args = parser.parse_args(argv)

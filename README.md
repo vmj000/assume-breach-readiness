@@ -45,8 +45,22 @@ python3 -m abr report             # write out/report-<time>.html (self-contained
 ```
 python3 examples/demo_estate.py
 python3 -m abr report --snapshot examples/demo-snapshot.json --html docs/index.html \
-  --title "Assume-Breach Readiness Report (Sample)"
+  --title "Assume-Breach Readiness Report (Sample)" --brand mongodb
 ```
+
+### Typography
+
+```
+python3 -m abr report --brand mongodb                    # MongoDB marketing typography
+python3 -m abr report --brand mongodb --no-web-fonts     # fully offline
+python3 -m abr report --brand mongodb --font-dir ~/brand-fonts   # embed licensed font files (private reports)
+```
+
+`--brand mongodb` asks for **Euclid Circular A** (text), **MongoDB Value Serif** (headings) and **Source Code Pro**
+(code). These are licensed fonts and are not included in this repository. They render wherever the viewer has them
+installed; otherwise free look-alikes load from Google Fonts (DM Sans, Source Serif 4, Source Code Pro).
+`--font-dir` embeds licensed font files you are entitled to use into a single private report. It is refused for
+the public sample report.
 
 `collect` and `analyze` are separate on purpose: a customer can collect, review the snapshot, and share only
 that file.

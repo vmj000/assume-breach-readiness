@@ -1,9 +1,10 @@
 """Render findings as one self-contained HTML report (no external assets, light and dark themes)."""
 import datetime
 from html import escape
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from ..checks.base import DOMAINS, Finding
+from .fonts import typography
 from ..scoring import LEVELS, SEV_ORDER, remediation_plan, score
 
 LEVEL_STATUS = {0: "critical", 1: "serious", 2: "warning", 3: "good", None: "none"}
@@ -32,19 +33,19 @@ CSS = """
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);
-  font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif}
+  font:15px/1.55 var(--font-body)}
 .wrap{max-width:1080px;margin:0 auto;padding:32px 16px 64px}
-h1{font-size:28px;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
-h2{font-size:19px;margin:44px 0 6px}
+h1{font-family:var(--font-display);font-weight:600;font-size:30px;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-family:var(--font-display);font-weight:600;font-size:21px;margin:44px 0 6px}
 h2+p.lead{margin-top:0}
 p.lead,.sub{color:var(--text-2)}
 .sub{font-size:14px}
-code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+code{font:13px var(--font-mono);background:var(--surface-2);padding:1px 5px;border-radius:4px}
 .banner{background:var(--banner-bg);border:1px solid var(--banner-border);border-radius:8px;padding:10px 14px;
   font-size:14px;margin-bottom:24px}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px}
 .hero{display:grid;grid-template-columns:minmax(220px,1fr) 2fr;gap:16px;margin-top:20px}
-.hero .big{font-size:44px;font-weight:650;line-height:1}
+.hero .big{font-family:var(--font-display);font-size:46px;font-weight:600;line-height:1}
 .hero .lvl{display:flex;align-items:center;gap:10px;margin-top:8px;font-weight:600}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .stat .n{font-size:28px;font-weight:650;line-height:1.1}
@@ -87,7 +88,7 @@ details.f[open]>summary{border-bottom:1px solid var(--border)}
 .badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;text-transform:uppercase;
   letter-spacing:.03em;white-space:nowrap}
 .badge .ic{color:var(--c);font-size:11px}
-.cid{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text-3)}
+.cid{font:12px var(--font-mono);color:var(--text-3)}
 .ttl{font-weight:600}
 .ttl .scope{display:block;font-weight:400;color:var(--text-2);font-size:13px}
 .body{padding:12px 14px 16px 168px;font-size:14px}
@@ -164,7 +165,9 @@ def _finding(f: Finding) -> str:
 
 
 def render(findings: List[Finding], meta: Dict[str, Any], title: str = "Assume-Breach Readiness Report",
-           org_name: str = "", projects: List[str] = None, sample_note: str = "") -> str:
+           org_name: str = "", projects: List[str] = None, sample_note: str = "",
+           brand: str = "default", web_fonts: bool = True, font_dir: Optional[str] = None) -> str:
+    font_head, font_css, _embedded = typography(brand, web_fonts, font_dir)
     sc = score(findings)
     plan = remediation_plan(findings)
     ov = sc["overall"]
@@ -226,7 +229,8 @@ def render(findings: List[Finding], meta: Dict[str, Any], title: str = "Assume-B
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{_e(title)}</title>
 <meta name="description" content="Atlas assume-breach readiness: domain maturity, red flags and a 30/60/90-day plan.">
-<style>{CSS}</style></head>
+{font_head}<style>{font_css}
+{CSS}</style></head>
 <body><div class="wrap">
 {banner}
 <h1>{_e(title)}</h1>

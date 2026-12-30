@@ -78,5 +78,48 @@ class Html(unittest.TestCase):
         self.assertIn("Red flags", html)
 
 
+class Typography(unittest.TestCase):
+    def _html(self, **kw):
+        s = hardened()
+        return render(run_all(s), s["meta"], **kw)
+
+    def test_default_is_self_contained(self):
+        html = self._html()
+        self.assertNotIn("fonts.googleapis.com", html)
+        self.assertNotIn("Euclid", html)
+
+    def test_mongodb_brand_stacks_and_fallbacks(self):
+        html = self._html(brand="mongodb")
+        self.assertIn('"Euclid Circular A","DM Sans"', html)
+        self.assertIn('"MongoDB Value Serif","Source Serif 4"', html)
+        self.assertIn('"Source Code Pro"', html)
+        self.assertIn("fonts.googleapis.com", html)
+        self.assertNotIn("fonts.googleapis.com", self._html(brand="mongodb", web_fonts=False))
+
+    def test_font_dir_embeds_recognised_files_only(self):
+        import tempfile
+        from abr.report.fonts import embed_font_dir
+        with tempfile.TemporaryDirectory() as d:
+            for name in ("EuclidCircularA-Regular.woff2", "EuclidCircularA-Regular.otf",
+                         "EuclidCircularA-SemiBold.woff2", "MongoDBValueSerif-Medium.woff", "Random-Font.woff2"):
+                with open(os.path.join(d, name), "wb") as fh:
+                    fh.write(b"\x00font")
+            css, used = embed_font_dir(d)
+        self.assertEqual(len(used), 3)                       # woff2 preferred over otf; unknown family skipped
+        self.assertIn("font-weight:600", css)
+        self.assertIn('font-family:"MongoDB Value Serif";font-weight:500', css)
+        self.assertNotIn("Random", css)
+
+    def test_cli_refuses_font_embedding_into_public_sample(self):
+        import tempfile
+        from abr.cli import main
+        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with tempfile.TemporaryDirectory() as d:
+            rc = main(["report", "--snapshot", os.path.join(here, "examples", "demo-snapshot.json"),
+                       "--html", os.path.join(d, "x.html"), "--font-dir", d])
+            self.assertEqual(rc, 2)
+            self.assertFalse(os.path.exists(os.path.join(d, "x.html")))
+
+
 if __name__ == "__main__":
     unittest.main()
