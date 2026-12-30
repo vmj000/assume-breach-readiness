@@ -96,6 +96,15 @@ class Typography(unittest.TestCase):
         self.assertIn("fonts.googleapis.com", html)
         self.assertNotIn("fonts.googleapis.com", self._html(brand="mongodb", web_fonts=False))
 
+    def test_mongodb_colors_only_with_brand_and_status_colors_kept(self):
+        plain, branded = self._html(), self._html(brand="mongodb")
+        self.assertNotIn("#00684A", plain)
+        for token in ("#00684A", "#00ED64", "#023430", "#001E2B", "MongoDB Atlas &middot; Security posture"):
+            self.assertIn(token, branded)
+        for status in ("--critical:#dc3c3d", "--good:#0aac23", "--warning:#fbb315", "--serious:#f18a59"):
+            self.assertIn(status, branded)
+        self.assertIn(':root[data-theme="dark"]{color-scheme:dark;--bg:#001E2B', branded)
+
     def test_font_dir_embeds_recognised_files_only(self):
         import tempfile
         from abr.report.fonts import embed_font_dir

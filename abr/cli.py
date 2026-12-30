@@ -181,8 +181,8 @@ def main(argv=None) -> int:
     r.add_argument("--html", help="output file (default: report-<time>.html next to the snapshot)")
     r.add_argument("--title", default="Assume-Breach Readiness Report")
     r.add_argument("--brand", choices=["default", "mongodb"], default="default",
-                   help="typography: mongodb = Euclid Circular A / MongoDB Value Serif / Source Code Pro when "
-                        "installed, free look-alikes otherwise")
+                   help="mongodb = MongoDB brand colors plus Euclid Circular A / MongoDB Value Serif / Source Code Pro "
+                        "when installed, free look-alikes otherwise")
     r.add_argument("--no-web-fonts", action="store_true",
                    help="do not load fallback fonts from Google Fonts (fully offline report)")
     r.add_argument("--font-dir", help="embed licensed brand font files from this directory (private reports only)")

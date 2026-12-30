@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Optional
 
 from ..checks.base import DOMAINS, Finding
 from .fonts import typography
+from .theme import eyebrow, theme_css
 from ..scoring import LEVELS, SEV_ORDER, remediation_plan, score
 
 LEVEL_STATUS = {0: "critical", 1: "serious", 2: "warning", 3: "good", None: "none"}
@@ -230,10 +231,11 @@ def render(findings: List[Finding], meta: Dict[str, Any], title: str = "Assume-B
 <title>{_e(title)}</title>
 <meta name="description" content="Atlas assume-breach readiness: domain maturity, red flags and a 30/60/90-day plan.">
 {font_head}<style>{font_css}
-{CSS}</style></head>
+{CSS}
+{theme_css(brand)}</style></head>
 <body><div class="wrap">
 {banner}
-<h1>{_e(title)}</h1>
+{eyebrow(brand)}<h1>{_e(title)}</h1>
 <div class="sub">{_e(org_name)}{" &middot; " + _e(proj) if proj else ""} &middot; collected {_e(collected)}
  &middot; scope: {_e(meta.get("scope"))} &middot; {len({f.check_id for f in findings})} checks, {len(findings)} results</div>
 
