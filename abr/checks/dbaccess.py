@@ -40,11 +40,20 @@ def atlas_admin_users(ctx):
             yield unknown(p.scope, res, "database users")
             continue
         admins = [u for u in res.items if role_names(u) & ADMIN_ROLES]
-        if admins:
-            yield Result(FAIL, p.scope, f"{len(admins)} database user(s) hold atlasAdmin.",
+        # The recommended break-glass pattern: no stored password, and expiring within 7 days.
+        break_glass = [u for u in admins if auth_method(u) != "password"
+                       and u.get("deleteAfterDate") and -(ctx.days_since(u["deleteAfterDate"]) or -999) <= 7]
+        standing = [u for u in admins if u not in break_glass]
+        bg_ev = [f"{u['username']}: break-glass ({auth_method(u)}, expires {u['deleteAfterDate'][:10]})"
+                 for u in break_glass]
+        if standing:
+            yield Result(FAIL, p.scope, f"{len(standing)} database user(s) hold standing atlasAdmin.",
                          cap([f"{u['username']} ({auth_method(u)}"
-                              f"{', expires ' + u['deleteAfterDate'] if u.get('deleteAfterDate') else ', permanent'})"
-                              for u in admins]))
+                              f"{', expires ' + u['deleteAfterDate'][:10] if u.get('deleteAfterDate') else ', permanent'})"
+                              for u in standing]) + bg_ev)
+        elif break_glass:
+            yield Result(PASS, p.scope, "atlasAdmin is held only by short-lived, passwordless break-glass users.",
+                         bg_ev)
         else:
             yield Result(PASS, p.scope, "No database user holds atlasAdmin.")
 

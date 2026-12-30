@@ -60,6 +60,14 @@ def _latest_snapshot(directory: str):
     return files[-1] if files else None
 
 
+def _sibling(snapshot_path: str, kind: str, ext: str) -> str:
+    """Output path next to the snapshot; never equal to the snapshot itself."""
+    d, base = os.path.split(snapshot_path)
+    stem = base.rsplit(".", 1)[0]
+    stem = stem.replace("snapshot", kind) if "snapshot" in stem else f"{stem}-{kind}"
+    return os.path.join(d, stem + ext)
+
+
 SEV_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
 
 
@@ -75,7 +83,7 @@ def cmd_analyze(args: argparse.Namespace) -> int:
         snapshot = json.load(fh)
     findings = run_all(snapshot)
 
-    out_path = path.replace("snapshot-", "findings-")
+    out_path = _sibling(path, "findings", ".json")
     fd = os.open(out_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as fh:
         json.dump({"snapshot": os.path.basename(path), "meta": snapshot.get("meta", {}),
@@ -109,6 +117,35 @@ def cmd_analyze(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_report(args: argparse.Namespace) -> int:
+    from .checks import run_all
+    from .checks.base import Context
+    from .report.html import render
+    from .scoring import score
+
+    path = args.snapshot or _latest_snapshot(args.out)
+    if not path or not os.path.exists(path):
+        print(f"error: no snapshot found (looked in {args.out}); run `collect` first", file=sys.stderr)
+        return 2
+    with open(path) as fh:
+        snapshot = json.load(fh)
+    findings = run_all(snapshot)
+    ctx = Context(snapshot)
+    meta = snapshot.get("meta", {})
+    html = render(findings, meta, title=args.title, org_name=ctx.org_name,
+                  projects=[p.name for p in ctx.projects], sample_note=meta.get("sampleNote", ""))
+    out_path = args.html or _sibling(path, "report", ".html")
+    os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
+    mode = 0o644 if meta.get("sampleNote") else 0o600  # real reports stay owner-only
+    fd = os.open(out_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
+    with os.fdopen(fd, "w") as fh:
+        fh.write(html)
+    ov = score(findings)["overall"]
+    print(f"overall: Level {ov['level']} ({ov['label']}), {ov['redFlags']} red flag(s), {ov['fails']} failure(s)")
+    print(f"report written: {out_path}")
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="abr", description="Atlas assume-breach readiness scanner (read-only)")
     parser.add_argument("--credentials", help="env file (default ~/.config/assume-breach-readiness/credentials.env)")
@@ -125,6 +162,13 @@ def main(argv=None) -> int:
     a.add_argument("--out", default="out", help="directory holding snapshots (default ./out)")
     a.add_argument("-v", "--verbose", action="store_true", help="print evidence for each failure")
     a.set_defaults(func=cmd_analyze)
+
+    r = sub.add_parser("report", help="render an HTML report from a snapshot")
+    r.add_argument("--snapshot", help="snapshot file (default: latest in --out)")
+    r.add_argument("--out", default="out", help="directory holding snapshots (default ./out)")
+    r.add_argument("--html", help="output file (default: report-<time>.html next to the snapshot)")
+    r.add_argument("--title", default="Assume-Breach Readiness Report")
+    r.set_defaults(func=cmd_report)
 
     args = parser.parse_args(argv)
     return args.func(args)
