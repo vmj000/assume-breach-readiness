@@ -2,7 +2,7 @@
 
 The MongoDB brand fonts (Euclid Circular A, MongoDB Value Serif) are licensed and are never shipped
 in this repository. The `mongodb` brand names them first in each stack, so they render wherever the
-viewer has them installed. Free stand-ins from Google Fonts cover everyone else. Licensed font files
+viewer has them installed. Bundled open-licensed stand-ins are embedded for everyone else. Licensed font files
 you are entitled to can be embedded into a private report with --font-dir.
 """
 import base64
@@ -19,12 +19,28 @@ BRANDS: Dict[str, Dict[str, str]] = {
         "body": f'"Euclid Circular A","DM Sans",{SYSTEM_SANS}',
         "display": f'"MongoDB Value Serif","Source Serif 4",Georgia,"Times New Roman",serif',
         "mono": f'"Source Code Pro",{SYSTEM_MONO}',
-        # Free stand-ins, loaded only when web fonts are allowed.
-        "google": "https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700"
-                  "&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600"
-                  "&family=Source+Code+Pro:wght@400;600&display=swap",
+        "bundled": "yes",
     },
 }
+
+# Free stand-ins bundled with the tool (SIL Open Font License; license texts alongside the files).
+# Embedded into every --brand mongodb report so it renders the same everywhere, including offline.
+ASSET_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "fonts")
+BUNDLED = [
+    ("DM Sans", "DMSans-Variable-latin.woff2", "400 700"),
+    ("Source Serif 4", "SourceSerif4-Variable-latin.woff2", "500 600"),
+    ("Source Code Pro", "SourceCodePro-Variable-latin.woff2", "400 600"),
+]
+
+
+def bundled_faces() -> str:
+    css = []
+    for family, fname, weights in BUNDLED:
+        with open(os.path.join(ASSET_DIR, fname), "rb") as fh:
+            data = base64.b64encode(fh.read()).decode()
+        css.append(f'@font-face{{font-family:"{family}";font-weight:{weights};font-style:normal;font-display:swap;'
+                   f'src:url(data:font/woff2;base64,{data}) format("woff2")}}')
+    return "\n".join(css)
 
 # Filename patterns -> family. Weight is inferred from the filename.
 FAMILY_PATTERNS: List[Tuple[str, str]] = [
@@ -83,16 +99,12 @@ def embed_font_dir(directory: str) -> Tuple[str, List[str]]:
     return "\n".join(css), used
 
 
-def typography(brand: str = "default", web_fonts: bool = True, font_dir: Optional[str] = None):
-    """Return (head_html, css_variables, embedded_files)."""
+def typography(brand: str = "default", font_dir: Optional[str] = None):
+    """Return (head_html, font_css, embedded_files). Reports never fetch fonts over the network."""
     if brand not in BRANDS:
         raise ValueError(f"unknown brand {brand!r}; choose from {', '.join(BRANDS)}")
     b = BRANDS[brand]
-    head = ""
-    if web_fonts and b["google"]:
-        head = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
-                '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-                f'<link rel="stylesheet" href="{b["google"]}">')
+    bundled = bundled_faces() if b.get("bundled") else ""
     faces, used = embed_font_dir(font_dir) if font_dir else ("", [])
     vars_css = f':root{{--font-body:{b["body"]};--font-display:{b["display"]};--font-mono:{b["mono"]}}}'
-    return head, faces + "\n" + vars_css, used
+    return "", "\n".join(x for x in (bundled, faces, vars_css) if x), used

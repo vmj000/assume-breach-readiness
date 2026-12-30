@@ -52,13 +52,13 @@ python3 -m abr report --snapshot examples/demo-snapshot.json --html docs/index.h
 
 ```
 python3 -m abr report --brand mongodb                    # MongoDB brand colors and typography
-python3 -m abr report --brand mongodb --no-web-fonts     # fully offline
 python3 -m abr report --brand mongodb --font-dir ~/brand-fonts   # embed licensed font files (private reports)
 ```
 
 `--brand mongodb` applies the MongoDB color palette (Spring Green, Forest Green, Evergreen, Slate; severity colors unchanged) and asks for **Euclid Circular A** (text), **MongoDB Value Serif** (headings) and **Source Code Pro**
 (code). These are licensed fonts and are not included in this repository. They render wherever the viewer has them
-installed; otherwise free look-alikes load from Google Fonts (DM Sans, Source Serif 4, Source Code Pro).
+installed; otherwise open-licensed look-alikes bundled in `abr/report/assets/fonts` (DM Sans, Source Serif 4,
+Source Code Pro, SIL OFL 1.1) are embedded, so every report renders identically, offline included.
 `--font-dir` embeds licensed font files you are entitled to use into a single private report. It is refused for
 the public sample report.
 

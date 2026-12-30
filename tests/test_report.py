@@ -93,8 +93,10 @@ class Typography(unittest.TestCase):
         self.assertIn('"Euclid Circular A","DM Sans"', html)
         self.assertIn('"MongoDB Value Serif","Source Serif 4"', html)
         self.assertIn('"Source Code Pro"', html)
-        self.assertIn("fonts.googleapis.com", html)
-        self.assertNotIn("fonts.googleapis.com", self._html(brand="mongodb", web_fonts=False))
+        self.assertNotIn("fonts.googleapis.com", html)        # never fetched over the network
+        for fam in ("DM Sans", "Source Serif 4", "Source Code Pro"):
+            self.assertIn(f'@font-face{{font-family:"{fam}"', html)
+        self.assertIn("data:font/woff2;base64,", html)
 
     def test_mongodb_colors_only_with_brand_and_status_colors_kept(self):
         plain, branded = self._html(), self._html(brand="mongodb")

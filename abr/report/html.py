@@ -167,8 +167,8 @@ def _finding(f: Finding) -> str:
 
 def render(findings: List[Finding], meta: Dict[str, Any], title: str = "Assume-Breach Readiness Report",
            org_name: str = "", projects: List[str] = None, sample_note: str = "",
-           brand: str = "default", web_fonts: bool = True, font_dir: Optional[str] = None) -> str:
-    font_head, font_css, _embedded = typography(brand, web_fonts, font_dir)
+           brand: str = "default", font_dir: Optional[str] = None) -> str:
+    font_head, font_css, _embedded = typography(brand, font_dir)
     sc = score(findings)
     plan = remediation_plan(findings)
     ov = sc["overall"]
